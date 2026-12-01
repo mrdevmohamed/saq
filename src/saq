@@ -241,7 +241,12 @@ is_static_elf() {
             return 1
         fi
     else
-        LC_ALL=C ldd -- "$f" 2>&1 | grep -qiE 'not a dynamic executable|statically linked'
+        # ldd exits 1 for a static binary, so under `set -o pipefail` the
+        # pipeline would report failure even when grep matches; capture
+        # ldd's output first, then grep it.
+        local ldd_out
+        ldd_out="$(LC_ALL=C ldd -- "$f" 2>&1)" || true
+        printf '%s\n' "$ldd_out" | grep -qiE 'not a dynamic executable|statically linked'
     fi
 }
 
